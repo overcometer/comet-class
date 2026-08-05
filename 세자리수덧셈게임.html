@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>신나는 세 자리 수 덧셈 왕!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua & Gaegu -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * {
+            font-family: 'Jua', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+        }
+        
+        .bg-pattern {
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#e0f2fe 2px, transparent 2px), radial-gradient(#e0f2fe 2px, #f0f9ff 2px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+        }
+
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(-5px); }
+            50% { transform: translateY(5px); }
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 15px rgba(251, 191, 36, 0.5); }
+            50% { transform: scale(1.05); box-shadow: 0 0 25px rgba(251, 191, 36, 0.8); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        .animate-bounce-slow { animation: bounce-slow 2.5s infinite ease-in-out; }
+        .animate-pulse-glow { animation: pulse-glow 1.5s infinite ease-in-out; }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+        .animate-pop-in { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        .btn-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 6px 0 0 currentColor;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 0 currentColor;
+        }
+
+        /* Number pad grid active effects */
+        .num-btn:active {
+            transform: scale(0.92);
+        }
+    </style>
+</head>
+<body class="bg-pattern min-h-screen flex flex-col justify-between items-center p-3 sm:p-6 overflow-x-hidden text-slate-800">
+
+    <!-- Canvas for Confetti Fireworks -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Sound & Sound Toggle Floating Button -->
+    <div class="fixed top-3 right-3 z-40">
+        <button id="sound-toggle-btn" class="bg-white/90 hover:bg-white text-slate-700 p-3 rounded-full shadow-lg border-2 border-slate-200 transition flex items-center justify-center w-12 h-12">
+            <i id="sound-icon" class="fas fa-volume-up text-xl text-indigo-600"></i>
+        </button>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="w-full max-w-xl mx-auto flex-1 flex flex-col justify-center items-center my-auto">
+
+        <!-- TOP HUD (Visible during gameplay) -->
+        <div id="hud-bar" class="w-full bg-white/95 backdrop-blur rounded-3xl p-4 mb-4 shadow-xl border-4 border-yellow-300 flex justify-between items-center text-xl sm:text-2xl hidden transition-all">
+            <!-- Score -->
+            <div class="flex items-center gap-2 bg-amber-100 px-4 py-2 rounded-2xl border-2 border-amber-300">
+                <span class="text-3xl">⭐</span>
+                <div class="flex flex-col">
+                    <span class="text-xs text-amber-800 font-bold leading-none">내 점수</span>
+                    <span id="score-text" class="text-amber-600 font-black text-2xl leading-tight">0점</span>
+                </div>
+            </div>
+
+            <!-- Streak Combo Badge -->
+            <div id="combo-badge" class="hidden flex items-center bg-rose-100 border-2 border-rose-300 px-3 py-1.5 rounded-2xl animate-bounce-slow">
+                <span class="text-rose-500 font-bold text-base sm:text-lg"><span id="combo-count">2</span>연속 정답! 🔥</span>
+            </div>
+
+            <!-- Timer -->
+            <div class="flex items-center gap-2 bg-sky-100 px-4 py-2 rounded-2xl border-2 border-sky-300">
+                <span class="text-3xl">⏰</span>
+                <div class="flex flex-col">
+                    <span class="text-xs text-sky-800 font-bold leading-none">남은 시간</span>
+                    <span id="timer-text" class="text-sky-600 font-black text-2xl leading-tight">60초</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 1: START SCREEN -->
+        <div id="start-screen" class="w-full bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-indigo-200 text-center flex flex-col items-center animate-pop-in">
+            <div class="w-24 h-24 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-5xl mb-4 shadow-inner animate-bounce-slow">
+                🔢
+            </div>
+            <h1 class="text-3xl sm:text-4xl text-indigo-700 font-black mb-2">
+                신나는 세 자리 수 덧셈 왕!
+            </h1>
+            <p class="text-lg text-slate-600 mb-6">
+                초등학교 3학년 수학 덧셈 마스터 도전!<br>
+                <span class="text-amber-600 font-bold">60초</span> 동안 몇 문제를 맞힐 수 있을까요?
+            </p>
+
+            <div class="bg-amber-50 rounded-2xl p-4 w-full mb-6 border-2 border-amber-200 text-left space-y-2 text-slate-700 text-sm sm:text-base">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎯</span>
+                    <span>정답 1개당 <strong class="text-indigo-600">+10점</strong> 획득!</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🔥</span>
+                    <span>연속으로 맞히면 <strong class="text-rose-500">콤보 보너스</strong> 발동!</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">📱</span>
+                    <span>화면의 <strong>숫자 버튼</strong>이나 <strong>키보드</strong>를 사용하세요.</span>
+                </div>
+            </div>
+
+            <button id="start-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white text-2xl sm:text-3xl py-4 rounded-2xl font-black btn-3d text-emerald-800 border-emerald-700 transition">
+                🚀 도전 시작하기!
+            </button>
+        </div>
+
+        <!-- SCREEN 2: GAMEPLAY SCREEN -->
+        <div id="game-screen" class="w-full bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-indigo-300 text-center hidden flex-col items-center">
+            
+            <!-- Math Vertical Problem Board -->
+            <div id="problem-card" class="bg-slate-50 border-4 border-slate-200 rounded-2xl p-6 w-full mb-5 flex flex-col items-center relative transition-transform">
+                <div class="text-slate-400 text-xs font-bold mb-1 uppercase tracking-wider">세 자리 수 + 세 자리 수</div>
+                
+                <!-- Vertical Math Display -->
+                <div class="flex flex-col items-end text-4xl sm:text-5xl font-black tracking-widest text-slate-800 pr-4 sm:pr-8 border-b-4 border-slate-700 pb-2 w-48 sm:w-60">
+                    <div id="num1-text" class="leading-relaxed">3 4 5</div>
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-3xl sm:text-4xl text-indigo-600 font-extrabold pl-2">+</span>
+                        <span id="num2-text" class="leading-relaxed">2 7 8</span>
+                    </div>
+                </div>
+
+                <!-- Answer Input Area -->
+                <div class="mt-4 w-full flex justify-center">
+                    <input type="number" id="answer-input" readonly placeholder="?" 
+                        class="w-48 sm:w-60 text-center text-3xl sm:text-4xl font-black py-2 px-4 rounded-xl border-4 border-indigo-400 bg-white text-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-200 shadow-inner">
+                </div>
+            </div>
+
+            <!-- Virtual On-screen Keypad -->
+            <div class="w-full grid grid-cols-3 gap-2 sm:gap-3 mb-2">
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="1">1</button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="2">2</button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="3">3</button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="4">4</button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="5">5</button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="6">6</button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="7">7</button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="8">8</button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="9">9</button>
+                
+                <button id="clear-btn" class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-xl sm:text-2xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-rose-300 flex items-center justify-center">
+                    <i class="fas fa-backspace"></i>
+                </button>
+                <button class="num-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-slate-300" data-val="0">0</button>
+                <button id="submit-btn" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xl sm:text-2xl py-3 sm:py-4 rounded-xl font-bold shadow border-b-4 border-emerald-700 flex items-center justify-center">
+                    확인 ↵
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: RESULT SCREEN -->
+        <div id="result-screen" class="w-full bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 text-center hidden flex-col items-center animate-pop-in">
+            <div id="rank-icon" class="text-6xl sm:text-7xl mb-2 animate-bounce-slow">👑</div>
+            <h2 id="rank-title" class="text-3xl sm:text-4xl text-amber-600 font-black mb-1">
+                덧셈 신!
+            </h2>
+            <p id="rank-desc" class="text-slate-600 text-base sm:text-lg mb-6">
+                우와! 놀라운 덧셈 실력이에요!
+            </p>
+
+            <!-- Detailed Stats Grid -->
+            <div class="grid grid-cols-2 gap-3 w-full mb-6">
+                <div class="bg-amber-50 p-3 rounded-2xl border-2 border-amber-200 text-center">
+                    <div class="text-xs text-amber-800 font-bold">최종 점수</div>
+                    <div id="final-score" class="text-3xl font-black text-amber-600">0점</div>
+                </div>
+                <div class="bg-emerald-50 p-3 rounded-2xl border-2 border-emerald-200 text-center">
+                    <div class="text-xs text-emerald-800 font-bold">맞힌 문제 수</div>
+                    <div id="final-correct" class="text-3xl font-black text-emerald-600">0개</div>
+                </div>
+                <div class="bg-sky-50 p-3 rounded-2xl border-2 border-sky-200 text-center">
+                    <div class="text-xs text-sky-800 font-bold">최대 콤보</div>
+                    <div id="final-max-combo" class="text-3xl font-black text-sky-600">0회</div>
+                </div>
+                <div class="bg-purple-50 p-3 rounded-2xl border-2 border-purple-200 text-center">
+                    <div class="text-xs text-purple-800 font-bold">정답률</div>
+                    <div id="final-accuracy" class="text-3xl font-black text-purple-600">100%</div>
+                </div>
+            </div>
+
+            <button id="restart-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-2xl py-4 rounded-2xl font-black btn-3d text-indigo-900 border-indigo-800 transition">
+                🔄 다시 도전하기
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Correct/Incorrect Overlay Toast Popup -->
+    <div id="feedback-toast" class="fixed inset-0 pointer-events-none flex items-center justify-center z-50 opacity-0 transition-opacity duration-200">
+        <div id="feedback-card" class="bg-white/95 backdrop-blur px-8 py-6 rounded-3xl shadow-2xl border-4 text-center transform scale-90 transition-all flex flex-col items-center">
+            <div id="feedback-icon" class="text-6xl mb-2">⭕</div>
+            <div id="feedback-text" class="text-3xl font-black">정답입니다!</div>
+            <div id="feedback-sub" class="text-slate-600 text-lg mt-1"></div>
+        </div>
+    </div>
+
+    <!-- Footer Credit -->
+    <footer class="text-center text-slate-400 text-xs mt-4">
+        초등학교 3학년 수학 | 세 자리 수의 덧셈 연습 게임
+    </footer>
+
+    <script>
+        /* GAME STATE VARIABLES */
+        let score = 0;
+        let timeLeft = 60;
+        let timerInterval = null;
+        let num1 = 0;
+        let num2 = 0;
+        let correctAnswer = 0;
+        let currentStreak = 0;
+        let maxStreak = 0;
+        let totalAnswered = 0;
+        let correctAnswersCount = 0;
+        let isMuted = false;
+        let isProcessing = false;
+
+        /* DOM ELEMENTS */
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const hudBar = document.getElementById('hud-bar');
+
+        const scoreText = document.getElementById('score-text');
+        const timerText = document.getElementById('timer-text');
+        const comboBadge = document.getElementById('combo-badge');
+        const comboCount = document.getElementById('combo-count');
+
+        const num1Text = document.getElementById('num1-text');
+        const num2Text = document.getElementById('num2-text');
+        const answerInput = document.getElementById('answer-input');
+        const problemCard = document.getElementById('problem-card');
+
+        const feedbackToast = document.getElementById('feedback-toast');
+        const feedbackCard = document.getElementById('feedback-card');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackText = document.getElementById('feedback-text');
+        const feedbackSub = document.getElementById('feedback-sub');
+
+        const soundToggleBtn = document.getElementById('sound-toggle-btn');
+        const soundIcon = document.getElementById('sound-icon');
+
+        /* Web Audio API Sound Generator */
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioCtx();
+            }
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                // Happy Arpeggio
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                osc.frequency.setValueAtTime(1046.50, now + 0.24); // C6
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'wrong') {
+                // Low Buzz
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.setValueAtTime(130, now + 0.15);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            } else if (type === 'click') {
+                // Soft click
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, now);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } else if (type === 'gameover') {
+                // Fanfare
+                const notes = [400, 500, 600, 800];
+                notes.forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    g.gain.setValueAtTime(0.2, now + idx * 0.12);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.3);
+                    o.start(now + idx * 0.12);
+                    o.stop(now + idx * 0.12 + 0.3);
+                });
+            }
+        }
+
+        /* Confetti Effect */
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function createConfetti() {
+            particles = [];
+            const colors = ['#f43f5e', '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899'];
+            for (let i = 0; i < 60; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    vx: (Math.random() - 0.5) * 16,
+                    vy: (Math.random() - 0.7) * 16,
+                    size: Math.random() * 8 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rSpeed: (Math.random() - 0.5) * 10,
+                    opacity: 1
+                });
+            }
+        }
+
+        function updateAndDrawConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, index) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.3; // Gravity
+                p.opacity -= 0.015;
+                p.rotation += p.rSpeed;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.opacity);
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                ctx.restore();
+
+                if (p.opacity <= 0) particles.splice(index, 1);
+            });
+
+            if (particles.length > 0) {
+                requestAnimationFrame(updateAndDrawConfetti);
+            }
+        }
+
+        function triggerConfetti() {
+            createConfetti();
+            updateAndDrawConfetti();
+        }
+
+        /* START GAME */
+        function startGame() {
+            score = 0;
+            timeLeft = 60;
+            currentStreak = 0;
+            maxStreak = 0;
+            totalAnswered = 0;
+            correctAnswersCount = 0;
+            isProcessing = false;
+
+            scoreText.textContent = `${score}점`;
+            timerText.textContent = `${timeLeft}초`;
+            comboBadge.classList.add('hidden');
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            hudBar.classList.remove('hidden');
+            gameScreen.classList.add('flex');
+
+            generateProblem();
+            startTimer();
+        }
+
+        /* TIMER LOGIC */
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerText.textContent = `${timeLeft}초`;
+
+                if (timeLeft <= 10) {
+                    timerText.classList.add('text-rose-600', 'animate-pulse');
+                } else {
+                    timerText.classList.remove('text-rose-600', 'animate-pulse');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        /* GENERATE THREE-DIGIT ADDITION PROBLEM */
+        function generateProblem() {
+            answerInput.value = '';
+            
+            // Random 3-digit numbers between 100 and 999
+            num1 = Math.floor(Math.random() * 899) + 100;
+            num2 = Math.floor(Math.random() * 899) + 100;
+            correctAnswer = num1 + num2;
+
+            // Format numbers with spaces for easy place value reading
+            num1Text.textContent = num1.toString().split('').join(' ');
+            num2Text.textContent = num2.toString().split('').join(' ');
+        }
+
+        /* CHECK ANSWER */
+        function submitAnswer() {
+            if (isProcessing || answerInput.value.trim() === '') return;
+
+            const userAns = parseInt(answerInput.value.trim(), 10);
+            totalAnswered++;
+            isProcessing = true;
+
+            if (userAns === correctAnswer) {
+                // CORRECT
+                correctAnswersCount++;
+                currentStreak++;
+                if (currentStreak > maxStreak) maxStreak = currentStreak;
+
+                // Score calculation (+10 base, combo bonus)
+                let bonus = currentStreak >= 3 ? 5 : 0;
+                let pointsGained = 10 + bonus;
+                score += pointsGained;
+                scoreText.textContent = `${score}점`;
+
+                // Combo Badge update
+                if (currentStreak >= 2) {
+                    comboCount.textContent = currentStreak;
+                    comboBadge.classList.remove('hidden');
+                }
+
+                playSound('correct');
+                triggerConfetti();
+                showFeedback(true, `+${pointsGained}점!`);
+
+            } else {
+                // INCORRECT
+                currentStreak = 0;
+                comboBadge.classList.add('hidden');
+
+                playSound('wrong');
+                problemCard.classList.add('animate-shake');
+                setTimeout(() => problemCard.classList.remove('animate-shake'), 400);
+
+                showFeedback(false, `정답은 ${correctAnswer} 입니다!`);
+            }
+
+            setTimeout(() => {
+                isProcessing = false;
+                if (timeLeft > 0) {
+                    generateProblem();
+                }
+            }, 1200);
+        }
+
+        /* FEEDBACK POPUP */
+        function showFeedback(isCorrect, subMsg) {
+            feedbackCard.className = `bg-white/95 backdrop-blur px-8 py-6 rounded-3xl shadow-2xl border-4 text-center transform scale-90 transition-all flex flex-col items-center ${
+                isCorrect ? 'border-emerald-400 text-emerald-600' : 'border-rose-400 text-rose-600'
+            }`;
+
+            feedbackIcon.textContent = isCorrect ? '🎉' : '💡';
+            feedbackText.textContent = isCorrect ? '정답입니다!' : '아쉬워요!';
+            feedbackSub.textContent = subMsg;
+
+            feedbackToast.classList.remove('opacity-0', 'pointer-events-none');
+            feedbackCard.classList.remove('scale-90');
+            feedbackCard.classList.add('scale-100');
+
+            setTimeout(() => {
+                feedbackToast.classList.add('opacity-0', 'pointer-events-none');
+                feedbackCard.classList.remove('scale-100');
+                feedbackCard.classList.add('scale-90');
+            }, 1000);
+        }
+
+        /* END GAME AND RANK CALCULATION */
+        function endGame() {
+            playSound('gameover');
+            hudBar.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            gameScreen.classList.remove('flex');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('flex');
+
+            const accuracy = totalAnswered > 0 ? Math.round((correctAnswersCount / totalAnswered) * 100) : 0;
+
+            document.getElementById('final-score').textContent = `${score}점`;
+            document.getElementById('final-correct').textContent = `${correctAnswersCount}개`;
+            document.getElementById('final-max-combo').textContent = `${maxStreak}회`;
+            document.getElementById('final-accuracy').textContent = `${accuracy}%`;
+
+            // Determine Rank
+            const rankIcon = document.getElementById('rank-icon');
+            const rankTitle = document.getElementById('rank-title');
+            const rankDesc = document.getElementById('rank-desc');
+
+            if (score >= 150) {
+                rankIcon.textContent = '👑';
+                rankTitle.textContent = '덧셈의 신!';
+                rankDesc.textContent = '전설적인 세 자리 수 덧셈 마스터입니다!';
+            } else if (score >= 100) {
+                rankIcon.textContent = '🌟';
+                rankTitle.textContent = '덧셈 박사!';
+                rankDesc.textContent = '엄청난 계산 속도예요! 최고입니다!';
+            } else if (score >= 60) {
+                rankIcon.textContent = '🥇';
+                rankTitle.textContent = '덧셈 마스터!';
+                rankDesc.textContent = '수학 시간이 정말 즐겁겠어요!';
+            } else if (score >= 30) {
+                rankIcon.textContent = '🥈';
+                rankTitle.textContent = '덧셈 탐험가!';
+                rankDesc.textContent = '차근차근 실력이 쌓이고 있어요!';
+            } else {
+                rankIcon.textContent = '🥉';
+                rankTitle.textContent = '덧셈 연습생!';
+                rankDesc.textContent = '조금만 더 연습하면 덧셈 마스터가 될 수 있어요!';
+            }
+        }
+
+        /* KEYPAD BUTTON EVENTS */
+        document.querySelectorAll('.num-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                playSound('click');
+                const val = e.currentTarget.getAttribute('data-val');
+                if (answerInput.value.length < 4) {
+                    answerInput.value += val;
+                }
+            });
+        });
+
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            playSound('click');
+            answerInput.value = answerInput.value.slice(0, -1);
+        });
+
+        document.getElementById('submit-btn').addEventListener('click', () => {
+            submitAnswer();
+        });
+
+        /* PHYSICAL KEYBOARD LISTENERS */
+        document.addEventListener('keydown', (e) => {
+            if (gameScreen.classList.contains('hidden')) return;
+
+            if (e.key >= '0' && e.key <= '9') {
+                playSound('click');
+                if (answerInput.value.length < 4) {
+                    answerInput.value += e.key;
+                }
+            } else if (e.key === 'Backspace') {
+                playSound('click');
+                answerInput.value = answerInput.value.slice(0, -1);
+            } else if (e.key === 'Enter') {
+                submitAnswer();
+            }
+        });
+
+        /* MUTE / UNMUTE TOGGLE */
+        soundToggleBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            soundIcon.className = isMuted ? 'fas fa-volume-mute text-xl text-slate-400' : 'fas fa-volume-up text-xl text-indigo-600';
+        });
+
+        /* NAVIGATION BUTTONS */
+        document.getElementById('start-btn').addEventListener('click', () => {
+            initAudio();
+            startGame();
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            startGame();
+        });
+    </script>
+</body>
+</html>
